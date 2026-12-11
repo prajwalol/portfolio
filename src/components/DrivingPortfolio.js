@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { STOPS, LENGTH, advance, renderDrive } from "./driveScene";
 import "./DrivingPortfolio.css";
 
@@ -11,12 +11,12 @@ export default function DrivingPortfolio({onExplore,onExit}){
   const [supported,setSupported]=useState(true);
   const [paused,setPaused]=useState(false);
   const active=useRef(false);
-  const updateHud=()=>{
+  const updateHud=useCallback(()=>{
     const s=world.current;
     const near=STOPS.findIndex(t=>t.at-s.distance>=-95&&t.at-s.distance<=250);
     if(near>=0)discovered.current.add(near);
     setHud({distance:s.distance,speed:s.speed,near,visited:[...discovered.current]});
-  };
+  },[]);
   useEffect(()=>{
     const c=canvas.current;if(!c)return;
     const ctx=c.getContext("2d");if(!ctx){setSupported(false);return;}
@@ -41,7 +41,7 @@ export default function DrivingPortfolio({onExplore,onExit}){
     const visibility=()=>{if(document.hidden){clear();active.current=false;setPaused(true);}};
     window.addEventListener("blur",clear);document.addEventListener("visibilitychange",visibility);
     return()=>{cancelAnimationFrame(frame.current);observer?.disconnect();window.removeEventListener("resize",resize);window.removeEventListener("blur",clear);document.removeEventListener("visibilitychange",visibility);};
-  },[]);
+  },[updateHud]);
   const start=()=>{active.current=true;setStarted(true);setPaused(false);canvas.current?.focus();};
   const pause=()=>{active.current=false;keys.current.clear();world.current.speed=0;setPaused(true);};
   const jump=i=>{world.current={...initial(),distance:STOPS[i].at-235};keys.current.clear();active.current=false;setStarted(true);setPaused(true);updateHud();};
@@ -80,7 +80,7 @@ export default function DrivingPortfolio({onExplore,onExit}){
       </div>
       <div className="drive-controls">
         <div className="drive-label"><span>DRIVING CONTROLS</span><button className="drive-text" onClick={reset}>Reset ↺</button></div>
-        <div className="drive-keys">{controls.map(([key,label,desc])=><button key={key} title={desc} aria-label={desc} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);active.current=true;setStarted(true);setPaused(false);keys.current.add(key);}} onPointerUp={()=>keys.current.delete(key)} onPointerCancel={()=>keys.current.delete(key)} onLostPointerCapture={()=>keys.current.delete(key)} onClick={e=>{if(e.detail===0){if(key==="up")world.current.distance=Math.min(LENGTH,world.current.distance+65);else if(key==="down")world.current.distance=Math.max(0,world.current.distance-65);else world.current.lane=Math.max(-.86,Math.min(.86,world.current.lane+(key==="right"?.15:-.15)));setStarted(true);updateHud();}}}>{label}</button>)}</div>
+        <div className="drive-keys">{controls.map(([key,label,desc])=><button key={key} title={desc} aria-label={desc} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);active.current=true;setStarted(true);setPaused(false);keys.current.add(key);}} onPointerUp={()=>keys.current.delete(key)} onPointerCancel={()=>keys.current.delete(key)} onLostPointerCapture={()=>keys.current.delete(key)} onClick={e=>{if(e.detail===0){if(key==="up")world.current.distance=Math.min(LENGTH,world.current.distance+65);else if(key==="down")world.current.distance=Math.max(0,world.current.distance-65);else world.current.lane=Math.max(-.86,Math.min(.86,world.current.lane+(key==="right" ? .15 : -.15)));setStarted(true);updateHud();}}}>{label}</button>)}</div>
         <button className="drive-outline drive-pause" onClick={paused||!started?start:pause}>{paused||!started?"Drive / resume":"Pause"}</button>
       </div>
     </div>

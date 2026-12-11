@@ -52,7 +52,7 @@ function backdrop(ctx,s) {
   for(let layer=0;layer<2;layer++){
     for(let i=0;i<35;i++){
       const w=24+rnd(i+layer*90)*37,h=22+rnd(i+71+layer*50)*(layer?112:74);
-      const x=((i*43-s*(layer?.11:.04))%(W+120)+(W+120))%(W+120)-60,y=HORIZON+8-h;
+      const x=((i*43-s*(layer ? .11 : .04))%(W+120)+(W+120))%(W+120)-60,y=HORIZON+8-h;
       rect(ctx,x,y,w,h,layer?"#111e30":"#26364c");
       rect(ctx,x,y,w,2,layer?"#38425b":"#415067");
       if(i%5===0)rect(ctx,x+w*.5,y-14,2,14,"#4d5871");
@@ -178,5 +178,5 @@ export function advance(state,keys,dt){
   const target=brake?-115:gas?330:0;
   const speed=state.speed+(target-state.speed)*Math.min(1,dt*(brake?4.8:gas?1.6:2.5));
   const distance=clamp(state.distance+speed*dt,0,LENGTH);
-  return {distance,speed:distance===0&&speed<0||distance===LENGTH&&speed>0?0:speed,lane:clamp(state.lane+steer*dt*(.45+Math.abs(speed)/280),-.86,.86),steer:state.steer+(steer-state.steer)*Math.min(1,dt*7)};
+  return {distance,speed:((distance===0&&speed<0)||(distance===LENGTH&&speed>0))?0:speed,lane:clamp(state.lane+steer*dt*(.45+Math.abs(speed)/280),-.86,.86),steer:state.steer+(steer-state.steer)*Math.min(1,dt*7)};
 }
