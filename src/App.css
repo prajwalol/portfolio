@@ -21,3 +21,6 @@ a:focus-visible { outline: 3px solid #005fcc; outline-offset: 4px; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+.classic-drive-link { border:1px solid #292929; border-radius:6px; background:#292929;color:white;padding:8px 14px;cursor:pointer;font:inherit;font-weight:600; }
+.classic-education { text-align:center;padding:50px 20px; }
