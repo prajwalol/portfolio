@@ -58,3 +58,6 @@ body {
   background-color: #e2e2e2;
   font-family: Arial, sans-serif;
 }
+
+.contact-container { width: min(100% - 32px, 480px); max-width: 480px; padding: 24px; }
+.contact-list a { overflow-wrap: anywhere; flex-wrap: wrap; }

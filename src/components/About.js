@@ -1,22 +1,11 @@
 import React from "react";
 import "./About.css";
-import TypingEffect from "react-typing-effect";
 const About = () => {
   return (
     <section id="about" className="p-4">
-      <img className="profile-image" src="/images/IMG_1905.JPG" alt="me" />
+      <img className="profile-image" src={process.env.PUBLIC_URL + "/images/IMG_1905.JPG"} alt="Prajwal Shrestha" />
 
-      <h2 className="intro-text">
-        {" "}
-        <TypingEffect
-          text={["Hello! I’m Prajwal,"]}
-          speed={100}
-          eraseSpeed={50}
-          eraseDelay={2000}
-          typingDelay={500}
-          cursorColor="#000"
-        />
-      </h2>
+      <h1 className="intro-text">Hello! I’m Prajwal.</h1>
       <p>
         Computer Science student at King's College and an aspiring developer
         with a passion for web development and AI. Currently diving into Data

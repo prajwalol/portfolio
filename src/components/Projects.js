@@ -8,11 +8,10 @@ function Projects() {
       <div className="projects-container">
         {/* First Project Card */}
         <div className="project-card">
-          <img src="/images/heart.jpg" alt="Project 1" />
+          <img src={process.env.PUBLIC_URL + "/images/heart.jpg"} alt="Heart animation project" loading="lazy" />
           <h3>Animating Heart</h3>
           <p>
-            A website which animates heart infront of your very eyes written in
-            python. This is a completed project.
+            A visual heart animation written in Python. A completed Python animation experiment.
           </p>
           <div className="project-links">
             <a
@@ -22,26 +21,15 @@ function Projects() {
             >
               GitHub
             </a>
-            <a
-              href="http://www.mysitemyway.com/underconstruction"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Live Demo
-            </a>
           </div>
         </div>
 
         {/* Second Project Card */}
         <div className="project-card">
-          <img
-            src="https://freerangestock.com/sample/118832/clipboard-and-checklist-vector-icon.jpg"
-            alt="Project 2"
-          />
+          <div className="project-placeholder" aria-hidden="true"><i className="fa fa-list-alt" /></div>
           <h3>To-do list</h3>
           <p>
-            A To-do list to keep track of things you have yet to complete. This
-            project is not completed and is under development.
+            A to-do list application built to organize tasks. Currently under development.
           </p>
           <div className="project-links">
             <a
@@ -50,13 +38,6 @@ function Projects() {
               rel="noopener noreferrer"
             >
               GitHub
-            </a>
-            <a
-              href="http://www.example.com/live-demo"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Live Demo
             </a>
           </div>
         </div>
