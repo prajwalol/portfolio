@@ -21,7 +21,7 @@
   .projects-container {
     display: grid;
 
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
     gap: 30px;
     padding: 30px;
     margin-top: 40px;
@@ -101,3 +101,9 @@
     margin-right: 10px; 
   }
   
+.projects-container { max-width: 1120px; margin: 0 auto; padding: 16px; }
+.project-card { min-width: 0; }
+.project-card a { background-color: #b93820; }
+.project-card a:hover { background-color: #8f2817; }
+.project-placeholder { display: grid; place-items: center; width: 100%; max-width: 200px; min-height: 120px; border-radius: 8px; background: #f4f4f4; font-size: 3rem; color: #b93820; }
+@media (max-width: 540px) { .projects-container { padding: 0; } }
