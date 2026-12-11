@@ -75,6 +75,8 @@ function road(ctx,s){
     if(Math.floor((s+z)/75)%2===0){quad(-.018,.018,"#c3c3c5");}
     if(n%4===0){quad(-1.15,-1.04,"#6b5363");quad(1.04,1.15,"#6b5363");}
     quad(-.96,-.952,"#4d6575");quad(.952,.96,"#4d6575");
+    const bay=STOPS.find(t=>Math.abs(t.at-(s+z))<255);
+    if(bay){const l=bay.side<0?-1.19:.87,r=bay.side<0?-.87:1.19;quad(l,r,alt?"#253947":"#273b47");quad(l,l+.015,bay.color);quad(r-.015,r,bay.color);if(n%5===0)quad(l+.025,r-.025,"#536171");}
   }
 }
 function lamp(ctx,q,side,i){
@@ -101,29 +103,49 @@ function building(ctx,q,side,i){
   }
 }
 function landmark(ctx,q,stop){
-  const p=q.p,side=stop.side,x=q.x,y=q.y,w=310*p,h=215*p;
-  const bx=x+(side<0?-w:0),by=y-h;
-  const depth=45*p;
-  rect(ctx,bx,by,w,h,gradient(ctx,bx,by,bx+w,by+h,[[0,"#263249"],[.5,"#142338"],[1,"#0b1524"]]));
-  polygon(ctx,[[bx,by],[bx+side*depth,by-depth*.6],[bx+w+side*depth,by-depth*.6],[bx+w,by]],"#3d4c64");
-  rect(ctx,bx,by,w,4*p,stop.color);
-  glow(ctx,bx+w/2,by+25*p,130*p,stop.color+"22");
-  for(let i=0;i<4;i++){
-    const wx=bx+12*p+i*74*p;
-    rect(ctx,wx,by+78*p,57*p,76*p,"#0a1626");
-    rect(ctx,wx+3*p,by+81*p,51*p,70*p,gradient(ctx,wx,by+81*p,wx,by+151*p,[[0,"#324d61"],[1,"#1a2e45"]]));
-    rect(ctx,wx+27*p,by+81*p,2*p,70*p,"#101c2c");
+  const p=q.p,side=stop.side,x=q.x,y=q.y;
+  const dimensions={about:[270,200],projects:[340,245],skills:[330,175],education:[340,270],resume:[255,320],contact:[315,170]};
+  const [uw,uh]=dimensions[stop.section],w=uw*p,h=uh*p,bx=x+(side<0?-w:0),by=y-h;
+  const R=(a,b,c,d,col)=>rect(ctx,bx+a*p,by+b*p,c*p,d*p,col);
+  const P=(pts,col)=>polygon(ctx,pts.map(([a,b])=>[bx+a*p,by+b*p]),col);
+  const G=(a,b,r,col)=>glow(ctx,bx+a*p,by+b*p,r*p,col);
+  const depth=40;
+  P([[0,0],[side*depth,-depth*.5],[uw+side*depth,-depth*.5],[uw,0]],"#40536b");
+  R(0,0,uw,uh,gradient(ctx,bx,by,bx+w,by+h,[[0,"#28384e"],[1,"#0a1422"]]));
+  if(stop.section==="about"){
+    R(10,65,uw-20,uh-75,"#283649");P([[-10,65],[uw/2,-28],[uw+10,65]],"#334c63");P([[12,58],[uw/2,-12],[uw-12,58]],"#14283b");
+    R(22,88,95,70,"#85b7c3");R(28,94,83,58,"#263d51");R(150,92,85,uh-92,"#152334");R(160,100,65,uh-106,"#577487");
+  }else if(stop.section==="projects"){
+    R(0,0,uw,uh,"#1c1934");R(12,65,uw-24,uh-75,"#091323");
+    for(let i=0;i<4;i++){R(18+i*81,72,72,uh-90,"#344664");R(22+i*81,78,64,uh-102,"#1e304c");R(22+i*81,uh-42,64,3,stop.color);}
+    R(0,uh-12,uw,12,"#594061");R(0,57,uw,3,stop.color);
+  }else if(stop.section==="skills"){
+    R(0,0,uw,uh,"#18392e");P([[-7,0],[uw/2,-36],[uw+7,0]],"#436e5e");
+    for(let i=0;i<2;i++){R(14+i*157,60,145,uh-60,"#0c1d1c");for(let j=0;j<6;j++)R(18+i*157,65+j*17,137,2,"#537b6e");}
+    R(0,51,uw,5,stop.color);
+  }else if(stop.section==="education"){
+    R(0,0,uw,uh,"#463e3a");P([[-10,0],[uw/2,-50],[uw+10,0]],"#8f765c");R(0,65,uw,10,"#d0ad7e");
+    for(let i=0;i<5;i++){R(16+i*65,75,12,uh-80,"#b0a08b");R(30+i*65,85,39,95,"#283a49");}
+    R(uw/2-35,uh-70,70,70,"#242c37");
+  }else if(stop.section==="resume"){
+    R(0,0,uw,uh,"#16273f");for(let i=0;i<5;i++)for(let j=0;j<4;j++)R(12+j*60,70+i*47,48,38,(i+j)%3===0?"#7692ae":"#2b455e");
+    R(0,uh-16,uw,16,"#384c67");R(0,0,uw,4,stop.color);
+  }else{
+    R(0,0,uw,uh,"#57323a");R(10,65,uw-20,uh-70,"#704c42");
+    for(let i=0;i<3;i++){R(20+i*97,85,82,58,"#c9925f");R(25+i*97,90,72,48,"#58404a");G(60+i*97,105,45,"rgba(255,173,92,.26)");}
+    for(let i=0;i<14;i++)R(i*uw/14,62,uw/14+1,17,i%2?"#d3a39a":"#872e4b");
   }
-  rect(ctx,bx+w*.38,y-52*p,w*.24,52*p,"#0a1422");
-  rect(ctx,bx+9*p,by+18*p,w-18*p,47*p,"#090f20");
-  ctx.strokeStyle=stop.color;ctx.lineWidth=Math.max(.5,1.6*p);ctx.strokeRect(bx+9*p,by+18*p,w-18*p,47*p);
-  ctx.save();ctx.shadowBlur=13*p;ctx.shadowColor=stop.color;ctx.fillStyle=stop.color;ctx.font="700 "+Math.max(5,27*p)+"px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";
-  ctx.fillText(stop.sign,bx+w/2,by+42*p,w-28*p);ctx.restore();
-  glow(ctx,x,y,80*p,stop.color+"18");
-  const signX=x-side*25*p;
-  rect(ctx,signX-2*p,y-92*p,4*p,92*p,"#546575");
-  rect(ctx,signX-15*p,y-104*p,30*p,28*p,"#11192b");
-  ctx.fillStyle=stop.color;ctx.font="bold "+24*p+"px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(side<0?"‹":"›",signX,y-90*p);
+  R(0,0,uw,3,stop.color);
+  R(10,18,uw-20,37,"#080e1d");
+  ctx.save();ctx.shadowBlur=12*p;ctx.shadowColor=stop.color;ctx.fillStyle=stop.color;ctx.font="700 "+Math.max(5,24*p)+"px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(stop.sign,bx+w/2,by+36*p,w-28*p);ctx.restore();
+  const winX=side<0?uw-83:8;
+  R(winX,uh-78,75,61,"#07121d");R(winX+4,uh-74,67,45,"#d8bc85");R(winX+8,uh-70,59,37,"#4f6476");R(winX-3,uh-28,81,6,stop.color);
+  G(winX+37,uh-50,57,stop.color+"28");
+  const signX=x-side*35*p;
+  rect(ctx,signX-2*p,y-112*p,4*p,112*p,"#657584");
+  rect(ctx,signX-40*p,y-114*p,80*p,42*p,"#0b1826");
+  ctx.fillStyle=stop.color;ctx.font="bold "+13*p+"px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("DRIVE",signX,y-103*p);ctx.fillText("THRU "+(side<0?"‹":"›"),signX,y-86*p);
+  glow(ctx,x,y,80*p,stop.color+"20");
 }
 function car(ctx,lane,steer,speed){
   const x=W/2+lane*360,y=595;

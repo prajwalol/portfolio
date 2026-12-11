@@ -1,20 +1,29 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { STOPS, LENGTH, advance, renderDrive } from "./driveScene";
 import "./DrivingPortfolio.css";
+import DriveThroughWindow from "./DriveThroughWindow";
 
 const initial=()=>({distance:0,speed:0,lane:0,steer:0});
 const keyMap={ArrowUp:"up",w:"up",ArrowDown:"down",s:"down",ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right"};
-export default function DrivingPortfolio({onExplore,onExit}){
+export default function DrivingPortfolio({onExit}){
   const canvas=useRef(null), world=useRef(initial()), keys=useRef(new Set()), frame=useRef(0), discovered=useRef(new Set());
   const [started,setStarted]=useState(false);
   const [hud,setHud]=useState({distance:0,speed:0,near:-1,visited:[]});
   const [supported,setSupported]=useState(true);
   const [paused,setPaused]=useState(false);
   const active=useRef(false);
+  const [openStop,setOpenStop]=useState(null);
+  const openRef=useRef(null);
+  const park=useCallback(i=>{
+    const stop=STOPS[i];
+    world.current={...initial(),distance:stop.at-205,lane:stop.side*.62};
+    keys.current.clear();active.current=false;discovered.current.add(i);openRef.current=i;
+    setStarted(true);setPaused(true);setOpenStop(i);
+  },[]);
   const updateHud=useCallback(()=>{
     const s=world.current;
     const near=STOPS.findIndex(t=>t.at-s.distance>=-95&&t.at-s.distance<=250);
-    if(near>=0)discovered.current.add(near);
+    // A stop counts as visited only after its service window opens.
     setHud({distance:s.distance,speed:s.speed,near,visited:[...discovered.current]});
   },[]);
   useEffect(()=>{
@@ -31,7 +40,13 @@ export default function DrivingPortfolio({onExplore,onExit}){
     else window.addEventListener("resize",resize);
     const tick=t=>{
       const dt=Math.min(.05,(t-(last||t))/1000);last=t;
-      if(active.current)world.current=advance(world.current,keys.current,dt);
+      if(active.current){
+        const before=world.current.distance;
+        world.current=advance(world.current,keys.current,dt);
+        const after=world.current.distance;
+        const arrived=STOPS.findIndex((stop,i)=>!discovered.current.has(i)&&before<stop.at-205&&after>=stop.at-205);
+        if(arrived>=0)park(arrived);
+      }
       renderDrive(ctx,world.current,c.width,c.height);
       if(t-lastHud>100){lastHud=t;updateHud();}
       frame.current=requestAnimationFrame(tick);
@@ -41,12 +56,12 @@ export default function DrivingPortfolio({onExplore,onExit}){
     const visibility=()=>{if(document.hidden){clear();active.current=false;setPaused(true);}};
     window.addEventListener("blur",clear);document.addEventListener("visibilitychange",visibility);
     return()=>{cancelAnimationFrame(frame.current);observer?.disconnect();window.removeEventListener("resize",resize);window.removeEventListener("blur",clear);document.removeEventListener("visibilitychange",visibility);};
-  },[updateHud]);
-  const start=()=>{active.current=true;setStarted(true);setPaused(false);canvas.current?.focus();};
+  },[updateHud,park]);
+  const start=()=>{openRef.current=null;setOpenStop(null);active.current=true;setStarted(true);setPaused(false);canvas.current?.focus();};
   const pause=()=>{active.current=false;keys.current.clear();world.current.speed=0;setPaused(true);};
-  const jump=i=>{world.current={...initial(),distance:STOPS[i].at-235};keys.current.clear();active.current=false;setStarted(true);setPaused(true);updateHud();};
-  const reset=()=>{world.current=initial();discovered.current.clear();keys.current.clear();active.current=false;setStarted(false);setPaused(false);updateHud();};
-  const keyDown=e=>{const k=keyMap[e.key]||keyMap[e.key.toLowerCase()];if(!k)return;e.preventDefault();active.current=true;setStarted(true);setPaused(false);keys.current.add(k);};
+  const jump=i=>{park(i);updateHud();};
+  const reset=()=>{openRef.current=null;setOpenStop(null);world.current=initial();discovered.current.clear();keys.current.clear();active.current=false;setStarted(false);setPaused(false);updateHud();};
+  const keyDown=e=>{if(openRef.current!==null)return;if(e.key.toLowerCase()==="e"){const i=STOPS.findIndex(t=>Math.abs(t.at-world.current.distance)<260);if(i>=0){e.preventDefault();jump(i);}return;}const k=keyMap[e.key]||keyMap[e.key.toLowerCase()];if(!k)return;e.preventDefault();active.current=true;setStarted(true);setPaused(false);keys.current.add(k);};
   const keyUp=e=>{const k=keyMap[e.key]||keyMap[e.key.toLowerCase()];if(k){e.preventDefault();keys.current.delete(k);}};
   const controls=[["left","←","Steer left"],["down","↓","Brake / reverse"],["up","↑","Accelerate"],["right","→","Steer right"]];
   const nearby=hud.near>=0?STOPS[hud.near]:null;
@@ -65,12 +80,13 @@ export default function DrivingPortfolio({onExplore,onExit}){
       {!started && <div className="drive-intro">
         <div className="drive-eyebrow">AN INTERACTIVE PORTFOLIO</div>
         <h1>The road<br/>less traveled<span>.</span></h1>
-        <p>I'm Prajwal Shrestha. Take the wheel and discover my work, one destination at a time.</p>
-        <div className="drive-actions"><button className="drive-primary" onClick={start} disabled={!supported}>Start engine <span aria-hidden="true">→</span></button><button className="drive-outline" onClick={onExit}>Explore without driving</button></div>
+        <p>I'm Prajwal Shrestha. Drive through six unique service windows and discover my story without leaving the city.</p>
+        <div className="drive-actions"><button className="drive-primary" onClick={start} disabled={!supported}>Start engine <span aria-hidden="true">→</span></button><button className="drive-outline" onClick={()=>jump(0)}>Visit first window</button></div>
         {!supported&&<p>Your browser does not support Canvas. Use the classic portfolio.</p>}
       </div>}
-      {started && <div className="drive-route-overlay"><span>{nearby?nearby.name:next?"Next: "+next.name:"End of route"}</span><small>{nearby?"Destination reached":next?Math.max(0,Math.round(next.at-hud.distance))+" m ahead":"All destinations are behind you"}</small></div>}
-      <div className="drive-bottom-overlay"><span>W A S D / ARROW KEYS</span><span>NEPAL · 27°N</span></div>
+      {started && <div className="drive-route-overlay"><span>{nearby?nearby.name:next?"Next: "+next.name:"End of route"}</span><small>{nearby?"Drive-through window · E to open":next?Math.max(0,Math.round(next.at-hud.distance))+" m ahead":"All destinations are behind you"}</small></div>}
+      <div className="drive-bottom-overlay"><span>W A S D / ARROWS · E TO OPEN WINDOW</span><span>NEPAL · 27°N</span></div>
+      {openStop!==null&&<DriveThroughWindow key={openStop} stop={STOPS[openStop]} index={openStop} total={STOPS.length} onContinue={start} onNext={()=>jump(openStop+1)}/>}
     </div>
     <div className="drive-dashboard">
       <div className="drive-map">
@@ -80,13 +96,13 @@ export default function DrivingPortfolio({onExplore,onExit}){
       </div>
       <div className="drive-controls">
         <div className="drive-label"><span>DRIVING CONTROLS</span><button className="drive-text" onClick={reset}>Reset ↺</button></div>
-        <div className="drive-keys">{controls.map(([key,label,desc])=><button key={key} title={desc} aria-label={desc} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);active.current=true;setStarted(true);setPaused(false);keys.current.add(key);}} onPointerUp={()=>keys.current.delete(key)} onPointerCancel={()=>keys.current.delete(key)} onLostPointerCapture={()=>keys.current.delete(key)} onClick={e=>{if(e.detail===0){if(key==="up")world.current.distance=Math.min(LENGTH,world.current.distance+65);else if(key==="down")world.current.distance=Math.max(0,world.current.distance-65);else world.current.lane=Math.max(-.86,Math.min(.86,world.current.lane+(key==="right" ? .15 : -.15)));setStarted(true);updateHud();}}}>{label}</button>)}</div>
+        <div className="drive-keys">{controls.map(([key,label,desc])=><button key={key} title={desc} aria-label={desc} disabled={openStop!==null} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);active.current=true;setStarted(true);setPaused(false);keys.current.add(key);}} onPointerUp={()=>keys.current.delete(key)} onPointerCancel={()=>keys.current.delete(key)} onLostPointerCapture={()=>keys.current.delete(key)} onClick={e=>{if(e.detail===0){if(key==="up")world.current.distance=Math.min(LENGTH,world.current.distance+65);else if(key==="down")world.current.distance=Math.max(0,world.current.distance-65);else world.current.lane=Math.max(-.86,Math.min(.86,world.current.lane+(key==="right" ? .15 : -.15)));setStarted(true);updateHud();}}}>{label}</button>)}</div>
         <button className="drive-outline drive-pause" onClick={paused||!started?start:pause}>{paused||!started?"Drive / resume":"Pause"}</button>
       </div>
     </div>
     <div className="drive-detail" style={{"--stop":nearby?nearby.color:"#72e3ff"}}>
-      <div><div className="drive-eyebrow">{nearby?"DESTINATION "+String(hud.near+1).padStart(2,"0"):hud.distance>=LENGTH-5?"ROUTE COMPLETE":"EXPLORE THE CITY"}</div><h2>{nearby?nearby.name:hud.distance>=LENGTH-5?"Thanks for visiting.":"Every stop has a story."}</h2><p>{nearby?nearby.detail:"Accelerate along the road or use the route map to jump straight to any landmark. You can switch to the classic portfolio anytime."}</p></div>
-      {nearby?<button className="drive-primary" onClick={()=>onExplore(nearby.section)}>Explore destination ↗</button>:<button className="drive-outline" onClick={()=>jump(next?STOPS.indexOf(next):0)}>Jump to {next?"next stop":"start"} →</button>}
+      <div><div className="drive-eyebrow">{nearby?"DESTINATION "+String(hud.near+1).padStart(2,"0"):hud.distance>=LENGTH-5?"ROUTE COMPLETE":"EXPLORE THE CITY"}</div><h2>{nearby?nearby.name:hud.distance>=LENGTH-5?"Thanks for visiting.":"Every stop has a story."}</h2><p>{nearby?nearby.detail:"Drive forward and the first visit to each landmark automatically opens its service window. Use the route map to revisit any stop."}</p></div>
+      {nearby?<button className="drive-primary" onClick={()=>jump(hud.near)}>Open service window ↗</button>:<button className="drive-outline" onClick={()=>jump(next?STOPS.indexOf(next):0)}>Jump to {next?"next stop":"start"} →</button>}
     </div>
     <footer className="drive-footer"><span>DESIGNED FOR THE CURIOUS.</span><span>© {new Date().getFullYear()} PRAJWAL SHRESTHA</span></footer>
   </section>;

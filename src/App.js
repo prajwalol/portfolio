@@ -10,15 +10,11 @@ import DrivingPortfolio from "./components/DrivingPortfolio";
 function App() {
   const [mode,setMode]=useState("drive");
   const [destination,setDestination]=useState("");
-  const explore=section=>{
-    if(section==="resume"){const link=document.createElement("a");link.href=process.env.PUBLIC_URL+"/Resume.pdf";link.download="Resume.pdf";link.click();return;}
-    setDestination(section);setMode("classic");
-  };
   useEffect(()=>{
     if(mode==="classic"&&destination){document.getElementById(destination)?.scrollIntoView({behavior:"instant"});}
     else window.scrollTo(0,0);
   },[mode,destination]);
-  if(mode==="drive")return <DrivingPortfolio onExplore={explore} onExit={()=>{setDestination("");setMode("classic");}}/>;
+  if(mode==="drive")return <DrivingPortfolio onExit={()=>{setDestination("");setMode("classic");}}/>;
   return (
     <>
       <a className="skip-link" href="#main-content">Skip to content</a>

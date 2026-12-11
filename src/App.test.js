@@ -20,3 +20,17 @@ test('driving state accelerates and stays inside the route',()=>{
   expect(advance({...state,lane:.86},new Set(['right']),.05).lane).toBe(.86);
   expect(STOPS).toHaveLength(6);
 });
+
+test('all six service windows open inside the driving portfolio',()=>{
+  const mock=jest.spyOn(HTMLCanvasElement.prototype,'getContext').mockReturnValue(null);
+  const scroll=jest.spyOn(window,'scrollTo').mockImplementation(()=>{});
+  render(<App/>);
+  STOPS.forEach(stop=>{
+    fireEvent.click(screen.getByRole('button',{name:'Jump to '+stop.name}));
+    expect(screen.getByRole('region',{name:stop.name})).toBeInTheDocument();
+    expect(screen.getByRole('button',{name:/continue driving/i})).toBeInTheDocument();
+    expect(screen.getByRole('button',{name:/classic portfolio/i})).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:/close drive-through window/i}));
+  });
+  mock.mockRestore();scroll.mockRestore();
+});
