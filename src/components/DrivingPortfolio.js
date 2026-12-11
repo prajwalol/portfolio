@@ -13,7 +13,7 @@ export default function DrivingPortfolio({onExplore,onExit}){
   const active=useRef(false);
   const updateHud=()=>{
     const s=world.current;
-    const near=STOPS.findIndex(t=>Math.abs(t.at-s.distance)<125);
+    const near=STOPS.findIndex(t=>t.at-s.distance>=-95&&t.at-s.distance<=250);
     if(near>=0)discovered.current.add(near);
     setHud({distance:s.distance,speed:s.speed,near,visited:[...discovered.current]});
   };
@@ -44,13 +44,13 @@ export default function DrivingPortfolio({onExplore,onExit}){
   },[]);
   const start=()=>{active.current=true;setStarted(true);setPaused(false);canvas.current?.focus();};
   const pause=()=>{active.current=false;keys.current.clear();world.current.speed=0;setPaused(true);};
-  const jump=i=>{world.current={...initial(),distance:STOPS[i].at-65};keys.current.clear();active.current=false;setStarted(true);setPaused(true);updateHud();};
+  const jump=i=>{world.current={...initial(),distance:STOPS[i].at-235};keys.current.clear();active.current=false;setStarted(true);setPaused(true);updateHud();};
   const reset=()=>{world.current=initial();discovered.current.clear();keys.current.clear();active.current=false;setStarted(false);setPaused(false);updateHud();};
   const keyDown=e=>{const k=keyMap[e.key]||keyMap[e.key.toLowerCase()];if(!k)return;e.preventDefault();active.current=true;setStarted(true);setPaused(false);keys.current.add(k);};
   const keyUp=e=>{const k=keyMap[e.key]||keyMap[e.key.toLowerCase()];if(k){e.preventDefault();keys.current.delete(k);}};
   const controls=[["left","←","Steer left"],["down","↓","Brake / reverse"],["up","↑","Accelerate"],["right","→","Steer right"]];
   const nearby=hud.near>=0?STOPS[hud.near]:null;
-  const next=STOPS.find(t=>t.at>hud.distance+125);
+  const next=STOPS.find(t=>t.at>hud.distance+250);
   return <section className="drive-shell" aria-label="Interactive driving portfolio">
     <header className="drive-header">
       <a className="drive-brand" href="#drive" aria-label="Prajwal World home" onClick={reset}><span className="drive-logo">PS<span>.</span></span><span><strong>AFTER HOURS</strong><small>THE PORTFOLIO DRIVE</small></span></a>
