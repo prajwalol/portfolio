@@ -41,6 +41,21 @@ c+=uTint*.07*exp(-abs(uv.y-.38)*8.);
 vec2 st=uv*vec2(180.,100.);float star=step(.991,hash(floor(st)))*max(0.,1.-length(fract(st)-.5)*3.);c+=star*vec3(.6,.8,1.)*smoothstep(.45,.85,uv.y);
 float moon=1.-smoothstep(.028,.029,length((uv-vec2(.76,.80))*vec2(1.7,1.)));c+=moon*vec3(.60,.72,.9);
 gl_FragColor=vec4(c,1.);}`;
+const POSTFS=`precision mediump float;
+varying vec2 vUv;uniform sampler2D uScene;uniform vec2 uPixel;uniform float uTime;
+vec3 bright(vec2 p){vec3 c=texture2D(uScene,p).rgb;return c*max(0.,max(c.r,max(c.g,c.b))-.37);}
+void main(){
+ vec2 uv=vUv;vec3 c=texture2D(uScene,uv).rgb;vec3 b=vec3(0.);
+ b+=bright(uv+uPixel*vec2(6.,0.))+bright(uv-uPixel*vec2(6.,0.));
+ b+=bright(uv+uPixel*vec2(0.,6.))+bright(uv-uPixel*vec2(0.,6.));
+ b+=bright(uv+uPixel*vec2(12.,9.))+bright(uv-uPixel*vec2(12.,9.));
+ b+=bright(uv+uPixel*vec2(-12.,9.))+bright(uv+uPixel*vec2(12.,-9.));
+ c+=b*.21;
+ float v=1.-.35*pow(length((uv-.5)*vec2(1.,.8)),1.4);
+ float grain=fract(sin(dot(uv*vec2(1103.,683.)+uTime,vec2(12.9898,78.233)))*43758.5453);
+ c=pow(max(c,vec3(0.)),vec3(.89))*v+(grain-.5)*.018;
+ gl_FragColor=vec4(clamp(c,0.,1.),1.);
+}`;
 const tint=(h)=>[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255];
 const rnd=n=>{const k=Math.sin(n*127.1+311.7)*43758.5453;return k-Math.floor(k);};
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -95,7 +110,7 @@ function cityGeometry(stops){
    for(let row=1;row<h-1;row+=2.5){
     const faceX=side<0?x+w-.02:x-.07;
     B(faceX,row,z+.4,.08,.9,d-.8,col(.13,.23,.39));
-    for(let j=0;j<4;j++)if(rnd(n*90+row*13+j)>.35)B(faceX+(side<0?.05:-.04),row+.13,z+.7+j*(d-1.4)/4,.06,.62,(d-1.7)/5,neon(rnd(n+j+row)>.5?[.52,.42,.25]:[.13,.32,.58]));
+    for(let j=0;j<4;j++)if(rnd(n*90+row*13+j)>.35)B(faceX+(side<0 ? .05 :-.04),row+.13,z+.7+j*(d-1.4)/4,.06,.62,(d-1.7)/5,neon(rnd(n+j+row)>.5?[.52,.42,.25]:[.13,.32,.58]));
     if(Math.floor(row)%5===1)B(faceX,row-.3,z+.15,.1,.06,d-.3,neon(c.map(v=>v*.7)));
    }
    B(x+w*.13,0,z+d+.025,.11,h,.06,neon(c));
@@ -111,15 +126,15 @@ function cityGeometry(stops){
   B(x,0,z,w,h,d,col(.13,.15,.24));B(x-.3,h,z-.3,w+.6,.45,d+.6,trim);
   B(x-.15,h+.5,z-.15,w+.3,.12,d+.3,neon(c));
   B(edge+(s.side<0?0:-.1),2,z+.45,.1,h-3,d-.9,col(.16,.29,.42));
-  for(let j=1;j<d;j+=2.2)B(edge+(s.side<0?.06:-.15),2,z+j,.08,h-3,.06,neon(c.map(v=>v*.75)));
+  for(let j=1;j<d;j+=2.2)B(edge+(s.side<0 ? .06 :-.15),2,z+j,.08,h-3,.06,neon(c.map(v=>v*.75)));
   if(i===0){B(x+1,h+.7,z+1,w-2,1.5,d-2,dark);B(x+2,h+2.2,z+2,w-4,.15,d-4,neon(c));}
   if(i===1){B(x+.3,h*.55,z-.2,w-.6,.12,d+.4,neon(c));B(x+.6,h+.5,z+1,w-1.2,2,d-2,glass);}
-  if(i===2){for(let j=0;j<3;j++)B(edge+(s.side<0?.05:-.2),.3,z+1+j*3.5,.18,4,2.8,dark);B(x,h+1,z+1,w,1.1,d-2,trim);}
-  if(i===3){for(let j=0;j<5;j++)B(edge+(s.side<0?.2:-.6),.2,z+.5+j*3,.45,h-.2,.45,neon(c.map(v=>v*.45)));B(x+1,h+.5,z+1,w-2,3,d-2,trim);}
+  if(i===2){for(let j=0;j<3;j++)B(edge+(s.side<0 ? .05 :-.2),.3,z+1+j*3.5,.18,4,2.8,dark);B(x,h+1,z+1,w,1.1,d-2,trim);}
+  if(i===3){for(let j=0;j<5;j++)B(edge+(s.side<0 ? .2 :-.6),.2,z+.5+j*3,.45,h-.2,.45,neon(c.map(v=>v*.45)));B(x+1,h+.5,z+1,w-2,3,d-2,trim);}
   if(i===4){B(x+1,h+.5,z+1,w-2,3,d-2,glass);B(x+w/2,h+3,z+d/2,.12,6,.12,neon(c));}
   if(i===5){for(let j=0;j<6;j++)B(x+j*w/6,h*.58,z+d,w/6+.01,.27,1.8,j%2?neon(c):dark);B(x+w*.3,h+.5,z+d*.3,w*.4,2,d*.4,neon(c.map(v=>v*.65)));}
-  B(edge+(s.side<0?.2:-1.6),3.8,z+d*.24,1.5,.18,d*.52,neon(c));
-  B(edge+(s.side<0?.1:-.15),2.2,z+d*.25,.18,1.6,d*.5,neon(c.map(v=>v*.7)));
+  B(edge+(s.side<0 ? .2 :-1.6),3.8,z+d*.24,1.5,.18,d*.52,neon(c));
+  B(edge+(s.side<0 ? .1 :-.15),2.2,z+d*.25,.18,1.6,d*.5,neon(c.map(v=>v*.7)));
   const bay=s.side<0?-8.5:5.8;
   B(bay,.035,z-2,2.7,.02,d+4,col(.10,.13,.20));
   B(bay,.06,z-2,.07,.02,d+4,neon(c));B(bay+2.65,.06,z-2,.07,.02,d+4,neon(c));
@@ -145,23 +160,38 @@ function carGeometry(){
 export function createCyberCity(canvas,stops){
  const gl=canvas.getContext("webgl",{alpha:false,antialias:true,powerPreference:"high-performance"});
  if(!gl)return null;
- let p,sky;
- try{p=program(gl,VS,FS);sky=program(gl,SKYVS,SKYFS);}catch(e){console.warn("3D renderer unavailable",e);return null;}
+ let p,sky,post;
+ try{p=program(gl,VS,FS);sky=program(gl,SKYVS,SKYFS);post=program(gl,SKYVS,POSTFS);}catch(e){console.warn("3D renderer unavailable",e);return null;}
  const buffer=data=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return {b,count:data.length/10};};
  const city=buffer(cityGeometry(stops)),car=buffer(carGeometry());
  const skyBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,skyBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
  const loc={pos:gl.getAttribLocation(p,"aPos"),normal:gl.getAttribLocation(p,"aNormal"),color:gl.getAttribLocation(p,"aColor"),camera:gl.getUniformLocation(p,"uCamera"),offset:gl.getUniformLocation(p,"uOffset"),aspect:gl.getUniformLocation(p,"uAspect"),time:gl.getUniformLocation(p,"uTime"),travel:gl.getUniformLocation(p,"uTravel"),tint:gl.getUniformLocation(p,"uTint")};
  const sl={pos:gl.getAttribLocation(sky,"aPos"),time:gl.getUniformLocation(sky,"uTime"),tint:gl.getUniformLocation(sky,"uTint")};
+ const pl={pos:gl.getAttribLocation(post,"aPos"),scene:gl.getUniformLocation(post,"uScene"),pixel:gl.getUniformLocation(post,"uPixel"),time:gl.getUniformLocation(post,"uTime")};
+ const framebuffer=gl.createFramebuffer(),texture=gl.createTexture(),depthBuffer=gl.createRenderbuffer();
+ let targetWidth=0,targetHeight=0,complete=false;
+ function resizeTarget(w,h){
+  if(w===targetWidth&&h===targetHeight)return;
+  targetWidth=w;targetHeight=h;gl.bindTexture(gl.TEXTURE_2D,texture);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.bindRenderbuffer(gl.RENDERBUFFER,depthBuffer);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,w,h);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,framebuffer);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depthBuffer);
+  complete=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ }
  const drawMesh=(obj,x,z)=>{gl.bindBuffer(gl.ARRAY_BUFFER,obj.b);gl.enableVertexAttribArray(loc.pos);gl.enableVertexAttribArray(loc.normal);gl.enableVertexAttribArray(loc.color);gl.vertexAttribPointer(loc.pos,3,gl.FLOAT,false,40,0);gl.vertexAttribPointer(loc.normal,3,gl.FLOAT,false,40,12);gl.vertexAttribPointer(loc.color,4,gl.FLOAT,false,40,24);gl.uniform3f(loc.offset,x,0,z);gl.drawArrays(gl.TRIANGLES,0,obj.count);};
  return {
   draw(state,t){
    const w=canvas.width,h=canvas.height;if(!w||!h||gl.isContextLost())return;
    const s=state.distance/10,nearest=stops.reduce((a,b)=>Math.abs(b.at-state.distance)<Math.abs(a.at-state.distance)?b:a,stops[0]),color=tint(nearest.color);
+   resizeTarget(w,h);gl.bindFramebuffer(gl.FRAMEBUFFER,complete?framebuffer:null);
    gl.viewport(0,0,w,h);gl.clearColor(.025,.03,.07,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
    gl.useProgram(sky);gl.bindBuffer(gl.ARRAY_BUFFER,skyBuffer);gl.enableVertexAttribArray(sl.pos);gl.vertexAttribPointer(sl.pos,2,gl.FLOAT,false,0,0);gl.uniform1f(sl.time,t);gl.uniform3fv(sl.tint,color);gl.drawArrays(gl.TRIANGLES,0,3);
    gl.enable(gl.DEPTH_TEST);gl.useProgram(p);gl.uniform3f(loc.camera,state.lane*3.8,4.5,-s+11.5);gl.uniform1f(loc.aspect,w/h);gl.uniform1f(loc.time,t);gl.uniform1f(loc.travel,s);gl.uniform3fv(loc.tint,color);
    drawMesh(city,0,0);drawMesh(car,clamp(state.lane*6,-5.2,5.2),-s);
+   if(complete){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);gl.useProgram(post);gl.bindBuffer(gl.ARRAY_BUFFER,skyBuffer);gl.enableVertexAttribArray(pl.pos);gl.vertexAttribPointer(pl.pos,2,gl.FLOAT,false,0,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);gl.uniform1i(pl.scene,0);gl.uniform2f(pl.pixel,1/w,1/h);gl.uniform1f(pl.time,t);gl.drawArrays(gl.TRIANGLES,0,3);}
   },
-  dispose(){gl.deleteBuffer(city.b);gl.deleteBuffer(car.b);gl.deleteBuffer(skyBuffer);gl.deleteProgram(p);gl.deleteProgram(sky);}
+  dispose(){gl.deleteBuffer(city.b);gl.deleteBuffer(car.b);gl.deleteBuffer(skyBuffer);gl.deleteProgram(p);gl.deleteProgram(sky);gl.deleteProgram(post);gl.deleteFramebuffer(framebuffer);gl.deleteTexture(texture);gl.deleteRenderbuffer(depthBuffer);}
  };
 }
