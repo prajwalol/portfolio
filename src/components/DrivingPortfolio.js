@@ -1,109 +1,71 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { STOPS, LENGTH, advance, renderDrive } from "./driveScene";
-import "./DrivingPortfolio.css";
+import React, { useEffect, useRef, useState } from "react";
+import { STOPS, LENGTH, renderDrive } from "./driveScene";
+import { createCyberCity } from "./cyberCity";
 import DriveThroughWindow from "./DriveThroughWindow";
+import "./DrivingPortfolio.css";
 
-const initial=()=>({distance:0,speed:0,lane:0,steer:0});
-const keyMap={ArrowUp:"up",w:"up",ArrowDown:"down",s:"down",ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right"};
+const init=()=>({distance:0,speed:0,lane:0,steer:0,index:0,phase:"intro",elapsed:0,paused:false});
+const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
+const goal=i=>STOPS[i].at-120;
+export function tickRide(state,dt){
+ if(state.paused||state.phase==="intro"||state.phase==="end")return state;
+ if(state.phase==="stop"){
+  const elapsed=state.elapsed+dt;
+  if(elapsed>=STOPS[state.index].seconds)return {...state,index:state.index+1,phase:"travel",elapsed:0};
+  return {...state,elapsed};
+ }
+ const target=goal(state.index),remaining=target-state.distance;
+ const speed=Math.min(240,Math.max(30,remaining*1.6));
+ const distance=Math.min(target,state.distance+speed*dt);
+ const lane=state.lane+(STOPS[state.index].side*.72*clamp(1-remaining/170,0,1)-state.lane)*Math.min(1,dt*2);
+ if(distance>=target)return {...state,distance,speed:0,lane:STOPS[state.index].side*.72,elapsed:0,phase:state.index===STOPS.length-1?"end":"stop"};
+ return {...state,distance,speed,lane};
+}
 export default function DrivingPortfolio({onExit}){
-  const canvas=useRef(null), world=useRef(initial()), keys=useRef(new Set()), frame=useRef(0), discovered=useRef(new Set());
-  const [started,setStarted]=useState(false);
-  const [hud,setHud]=useState({distance:0,speed:0,near:-1,visited:[]});
-  const [supported,setSupported]=useState(true);
-  const [paused,setPaused]=useState(false);
-  const active=useRef(false);
-  const [openStop,setOpenStop]=useState(null);
-  const openRef=useRef(null);
-  const park=useCallback(i=>{
-    const stop=STOPS[i];
-    world.current={...initial(),distance:stop.at-205,lane:stop.side*.62};
-    keys.current.clear();active.current=false;discovered.current.add(i);openRef.current=i;
-    setStarted(true);setPaused(true);setOpenStop(i);
-  },[]);
-  const updateHud=useCallback(()=>{
-    const s=world.current;
-    const near=STOPS.findIndex(t=>t.at-s.distance>=-95&&t.at-s.distance<=250);
-    // A stop counts as visited only after its service window opens.
-    setHud({distance:s.distance,speed:s.speed,near,visited:[...discovered.current]});
-  },[]);
-  useEffect(()=>{
-    const c=canvas.current;if(!c)return;
-    const ctx=c.getContext("2d");if(!ctx){setSupported(false);return;}
-    let last=0, lastHud=0, observer;
-    const resize=()=>{
-      const rect=c.getBoundingClientRect(), ratio=Math.min(window.devicePixelRatio||1,1.5);
-      c.width=Math.max(1,Math.round(rect.width*ratio));c.height=Math.max(1,Math.round(rect.height*ratio));
-      renderDrive(ctx,world.current,c.width,c.height);
-    };
-    resize();
-    if(typeof ResizeObserver!=="undefined"){observer=new ResizeObserver(resize);observer.observe(c);}
-    else window.addEventListener("resize",resize);
-    const tick=t=>{
-      const dt=Math.min(.05,(t-(last||t))/1000);last=t;
-      if(active.current){
-        const before=world.current.distance;
-        world.current=advance(world.current,keys.current,dt);
-        const after=world.current.distance;
-        const arrived=STOPS.findIndex((stop,i)=>!discovered.current.has(i)&&before<stop.at-205&&after>=stop.at-205);
-        if(arrived>=0)park(arrived);
-      }
-      renderDrive(ctx,world.current,c.width,c.height);
-      if(t-lastHud>100){lastHud=t;updateHud();}
-      frame.current=requestAnimationFrame(tick);
-    };
-    frame.current=requestAnimationFrame(tick);
-    const clear=()=>keys.current.clear();
-    const visibility=()=>{if(document.hidden){clear();active.current=false;setPaused(true);}};
-    window.addEventListener("blur",clear);document.addEventListener("visibilitychange",visibility);
-    return()=>{cancelAnimationFrame(frame.current);observer?.disconnect();window.removeEventListener("resize",resize);window.removeEventListener("blur",clear);document.removeEventListener("visibilitychange",visibility);};
-  },[updateHud,park]);
-  const start=()=>{openRef.current=null;setOpenStop(null);active.current=true;setStarted(true);setPaused(false);canvas.current?.focus();};
-  const pause=()=>{active.current=false;keys.current.clear();world.current.speed=0;setPaused(true);};
-  const jump=i=>{park(i);updateHud();};
-  const reset=()=>{openRef.current=null;setOpenStop(null);world.current=initial();discovered.current.clear();keys.current.clear();active.current=false;setStarted(false);setPaused(false);updateHud();};
-  const keyDown=e=>{if(openRef.current!==null)return;if(e.key.toLowerCase()==="e"){const i=STOPS.findIndex(t=>Math.abs(t.at-world.current.distance)<260);if(i>=0){e.preventDefault();jump(i);}return;}const k=keyMap[e.key]||keyMap[e.key.toLowerCase()];if(!k)return;e.preventDefault();active.current=true;setStarted(true);setPaused(false);keys.current.add(k);};
-  const keyUp=e=>{const k=keyMap[e.key]||keyMap[e.key.toLowerCase()];if(k){e.preventDefault();keys.current.delete(k);}};
-  const controls=[["left","←","Steer left"],["down","↓","Brake / reverse"],["up","↑","Accelerate"],["right","→","Steer right"]];
-  const nearby=hud.near>=0?STOPS[hud.near]:null;
-  const next=STOPS.find(t=>t.at>hud.distance+250);
-  return <section className="drive-shell" aria-label="Interactive driving portfolio">
-    <header className="drive-header">
-      <a className="drive-brand" href="#drive" aria-label="Prajwal World home" onClick={reset}><span className="drive-logo">PS<span>.</span></span><span><strong>AFTER HOURS</strong><small>THE PORTFOLIO DRIVE</small></span></a>
-      <button className="drive-outline" onClick={onExit}>Classic portfolio <span aria-hidden="true">↗</span></button>
-    </header>
-    <div className="drive-stage" id="drive">
-      <canvas ref={canvas} className="drive-canvas" tabIndex={0} onKeyDown={keyDown} onKeyUp={keyUp} onBlur={()=>keys.current.clear()} aria-label="Perspective driving game. Arrow keys or WASD to drive. Use destination buttons to explore without driving." />
-      <div className="drive-top-overlay">
-        <div><div className="drive-eyebrow"><span className="drive-dot"/> NIGHT ROUTE / 01</div><strong>KATHMANDU AFTER DARK</strong><small>Fictional city inspired by Nepal</small></div>
-        <div className="drive-speed"><span>{String(Math.round(Math.abs(hud.speed)*.38)).padStart(3,"0")}</span><small>KM/H</small></div>
-      </div>
-      {!started && <div className="drive-intro">
-        <div className="drive-eyebrow">AN INTERACTIVE PORTFOLIO</div>
-        <h1>The road<br/>less traveled<span>.</span></h1>
-        <p>I'm Prajwal Shrestha. Drive through six unique service windows and discover my story without leaving the city.</p>
-        <div className="drive-actions"><button className="drive-primary" onClick={start} disabled={!supported}>Start engine <span aria-hidden="true">→</span></button><button className="drive-outline" onClick={()=>jump(0)}>Visit first window</button></div>
-        {!supported&&<p>Your browser does not support Canvas. Use the classic portfolio.</p>}
-      </div>}
-      {started && <div className="drive-route-overlay"><span>{nearby?nearby.name:next?"Next: "+next.name:"End of route"}</span><small>{nearby?"Drive-through window · E to open":next?Math.max(0,Math.round(next.at-hud.distance))+" m ahead":"All destinations are behind you"}</small></div>}
-      <div className="drive-bottom-overlay"><span>W A S D / ARROWS · E TO OPEN WINDOW</span><span>NEPAL · 27°N</span></div>
-      {openStop!==null&&<DriveThroughWindow key={openStop} stop={STOPS[openStop]} index={openStop} total={STOPS.length} onContinue={start} onNext={()=>jump(openStop+1)}/>}
-    </div>
-    <div className="drive-dashboard">
-      <div className="drive-map">
-        <div className="drive-label"><span>ROUTE MAP</span><span>{hud.visited.length} / {STOPS.length} DISCOVERED</span></div>
-        <div className="drive-track" aria-hidden="true"><div className="drive-progress" style={{width:(hud.distance/LENGTH*100)+"%"}}/>{STOPS.map((stop,i)=><span key={stop.at} className={hud.visited.includes(i)?"visited":""} style={{left:(stop.at/LENGTH*100)+"%",background:hud.visited.includes(i)?stop.color:undefined}}/>)}<b style={{left:(hud.distance/LENGTH*100)+"%"}}/></div>
-        <div className="drive-destinations">{STOPS.map((stop,i)=><button key={stop.at} onClick={()=>jump(i)} className={hud.near===i?"selected":""} style={{"--stop":stop.color}} aria-label={"Jump to "+stop.name}><span>{String(i+1).padStart(2,"0")}</span>{stop.sign}</button>)}</div>
-      </div>
-      <div className="drive-controls">
-        <div className="drive-label"><span>DRIVING CONTROLS</span><button className="drive-text" onClick={reset}>Reset ↺</button></div>
-        <div className="drive-keys">{controls.map(([key,label,desc])=><button key={key} title={desc} aria-label={desc} disabled={openStop!==null} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);active.current=true;setStarted(true);setPaused(false);keys.current.add(key);}} onPointerUp={()=>keys.current.delete(key)} onPointerCancel={()=>keys.current.delete(key)} onLostPointerCapture={()=>keys.current.delete(key)} onClick={e=>{if(e.detail===0){if(key==="up")world.current.distance=Math.min(LENGTH,world.current.distance+65);else if(key==="down")world.current.distance=Math.max(0,world.current.distance-65);else world.current.lane=Math.max(-.86,Math.min(.86,world.current.lane+(key==="right" ? .15 : -.15)));setStarted(true);updateHud();}}}>{label}</button>)}</div>
-        <button className="drive-outline drive-pause" onClick={paused||!started?start:pause}>{paused||!started?"Drive / resume":"Pause"}</button>
-      </div>
-    </div>
-    <div className="drive-detail" style={{"--stop":nearby?nearby.color:"#72e3ff"}}>
-      <div><div className="drive-eyebrow">{nearby?"DESTINATION "+String(hud.near+1).padStart(2,"0"):hud.distance>=LENGTH-5?"ROUTE COMPLETE":"EXPLORE THE CITY"}</div><h2>{nearby?nearby.name:hud.distance>=LENGTH-5?"Thanks for visiting.":"Every stop has a story."}</h2><p>{nearby?nearby.detail:"Drive forward and the first visit to each landmark automatically opens its service window. Use the route map to revisit any stop."}</p></div>
-      {nearby?<button className="drive-primary" onClick={()=>jump(hud.near)}>Open service window ↗</button>:<button className="drive-outline" onClick={()=>jump(next?STOPS.indexOf(next):0)}>Jump to {next?"next stop":"start"} →</button>}
-    </div>
-    <footer className="drive-footer"><span>DESIGNED FOR THE CURIOUS.</span><span>© {new Date().getFullYear()} PRAJWAL SHRESTHA</span></footer>
-  </section>;
+ const canvas=useRef(null),fallback=useRef(null),world=useRef(init()),frame=useRef(0);
+ const [view,setView]=useState(init),[quality,setQuality]=useState("loading");
+ const sync=()=>setView({...world.current});
+ const begin=()=>{world.current={...init(),phase:"travel"};sync();};
+ const pause=()=>{world.current={...world.current,paused:!world.current.paused};sync();};
+ const jump=i=>{const index=clamp(i,0,STOPS.length-1);world.current={...init(),index,distance:goal(index),lane:STOPS[index].side*.72,phase:index===STOPS.length-1?"end":"stop",paused:true};sync();};
+ const next=()=>{const s=world.current;if(s.phase==="end"||s.phase==="intro"){begin();return;}if(s.phase==="travel"){jump(s.index);world.current={...world.current,paused:false};sync();return;}world.current={...s,index:s.index+1,phase:"travel",paused:false,elapsed:0};sync();};
+ useEffect(()=>{
+  const c=canvas.current,back=fallback.current;
+  let renderer,ctx,last=0,lastUi=0,observer;
+  try{renderer=createCyberCity(c,STOPS);}catch(e){console.warn("WebGL fallback",e);}
+  if(!renderer){try{ctx=back.getContext("2d");}catch(e){console.warn("Canvas fallback unavailable",e);}}
+  setQuality(renderer?"3D":ctx?"2D":"static");
+  const resize=()=>{const r=c.getBoundingClientRect(),ratio=Math.min(window.devicePixelRatio||1,1.5);for(const el of [c,back]){el.width=Math.max(1,Math.round(r.width*ratio));el.height=Math.max(1,Math.round(r.height*ratio));}};
+  resize();if(typeof ResizeObserver!=="undefined"){observer=new ResizeObserver(resize);observer.observe(c);}else window.addEventListener("resize",resize);
+  const tick=t=>{const dt=Math.min(.08,(t-(last||t))/1000);last=t;
+   world.current=tickRide(world.current,dt);
+   if(renderer)renderer.draw(world.current,t/1000);else if(ctx)renderDrive(ctx,world.current,back.width,back.height);
+   if(t-lastUi>100){lastUi=t;setView({...world.current});}
+   frame.current=requestAnimationFrame(tick);
+  };
+  frame.current=requestAnimationFrame(tick);
+  const visibility=()=>{if(document.hidden){world.current={...world.current,paused:true};setView({...world.current});}};
+  document.addEventListener("visibilitychange",visibility);
+  const lost=e=>{e.preventDefault();renderer?.dispose();renderer=null;try{ctx=back.getContext("2d");}catch(err){console.warn(err);}setQuality(ctx?"2D":"static");};
+  c.addEventListener("webglcontextlost",lost);
+  return()=>{cancelAnimationFrame(frame.current);observer?.disconnect();window.removeEventListener("resize",resize);document.removeEventListener("visibilitychange",visibility);c.removeEventListener("webglcontextlost",lost);renderer?.dispose();};
+ },[]);
+ const stop=STOPS[view.index],isStop=view.phase==="stop"||view.phase==="end";
+ const progress=view.phase==="end"?1:view.distance/LENGTH;
+ return <main className="drive-shell city-shell" aria-label="Cyberpunk portfolio ride">
+  <header className="city-header"><div className="city-brand"><b>PRAJWAL<span>.EXE</span></b><small>AFTER HOURS / INTERACTIVE PORTFOLIO</small></div><button className="drive-outline" onClick={onExit}>Classic portfolio ↗</button></header>
+  <div className={"city-stage "+(isStop?"city-parked":"")} id="drive" style={{"--district":stop.color}}>
+   <canvas ref={canvas} className="city-canvas" aria-hidden="true" style={{visibility:quality==="3D"?"visible":"hidden"}}/>
+   <canvas ref={fallback} className="city-canvas" aria-hidden="true" style={{visibility:quality==="2D"?"visible":"hidden"}}/>
+   <div className="city-rain" aria-hidden="true"/><div className="city-vignette" aria-hidden="true"/>
+   <div className="city-hud"><div><div className="drive-eyebrow"><span className="drive-dot"/> {quality==="3D"?"REAL-TIME 3D":quality==="2D"?"COMPATIBILITY MODE":"CITY TOUR"} / KATHMANDU 2088</div><strong>{isStop?"DISTRICT "+String(view.index+1).padStart(2,"0"):view.phase==="intro"?"NIGHT CITY":"EN ROUTE"}</strong><small>{stop.name}</small></div><div className="city-speed">{String(Math.round(view.speed*.38)).padStart(3,"0")}<small>KM/H</small></div></div>
+   {view.phase==="intro"&&<div className="city-intro"><div className="drive-eyebrow">TRANSMISSION 001 · NEPAL</div><h1>PRAJWAL<span>.EXE</span></h1><h2>After hours.</h2><p>A cinematic ride through my work, experience and ideas. Start once, then let the city take you through every district.</p><button className="drive-primary" onClick={begin}>Enter Night City →</button><small>Automatic tour · No driving required · Pause anytime</small></div>}
+   {view.phase==="travel"&&<div className="city-arrival"><span>APPROACHING DISTRICT {String(view.index+1).padStart(2,"0")}</span><strong>{stop.name}</strong><div><b style={{width:clamp(100-(goal(view.index)-view.distance)/6.5,0,100)+"%"}}/></div></div>}
+   {isStop&&<DriveThroughWindow key={view.index} stop={stop} index={view.index} progress={stop.seconds?view.elapsed/stop.seconds:1} paused={view.paused||view.phase==="end"} onPause={pause} onNext={next}/>}
+   <div className="city-bottom"><span>NEPAL / FICTIONAL FUTURE CITY</span><span>{view.paused?"PAUSED":"AUTONOMOUS DRIVE"}</span></div>
+  </div>
+  <div className="city-console"><div className="city-route"><div className="drive-label"><span>THE NIGHT ROUTE</span><span>{String(view.index+1).padStart(2,"0")} / 06</span></div><div className="city-line"><b style={{width:progress*100+"%"}}/></div><div className="city-stops">{STOPS.map((s,i)=><button key={s.at} aria-label={"Jump to "+s.name} aria-current={i===view.index?"step":undefined} onClick={()=>jump(i)} style={{"--stop":s.color}}><span>0{i+1}</span>{s.name}</button>)}</div></div>
+  <div className="city-actions"><button className="drive-outline" onClick={()=>jump(view.index-1)} disabled={view.index===0}>← Previous</button><button className="drive-primary" onClick={view.phase==="intro"||view.phase==="end"?begin:pause}>{view.phase==="intro"?"Start tour":view.phase==="end"?"Replay":view.paused?"▶ Resume":"Ⅱ Pause"}</button><button className="drive-outline" onClick={next} disabled={view.phase==="end"}>Next →</button></div></div>
+  <footer className="drive-footer"><span>DESIGNED FOR THE CURIOUS / 2026</span><span>© PRAJWAL SHRESTHA</span></footer>
+ </main>;
 }

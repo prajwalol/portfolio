@@ -1,32 +1,20 @@
-import React, { useEffect, useRef, useState } from "react";
-
+import React from "react";
+import { profile } from "./profileData";
 const asset=path=>process.env.PUBLIC_URL+path;
-const projects=[
-  {title:"Spotify Analytics",tag:"TEAM PROJECT / DATA & BACKEND",icon:"music",description:"Music analytics and recommendation application explored through Python, Flask and machine learning."},
-  {title:"ReFind",tag:"TEAM PROJECT / SYSTEM DESIGN",icon:"search",description:"A lost-and-found system concept, covering requirements, workflows and system design."},
-  {title:"Animating Heart",tag:"PYTHON / CREATIVE CODING",icon:"heart",description:"A visual heart animation experiment written in Python.",url:"https://github.com/prajwalol/heart"},
-  {title:"To-do List",tag:"FLASK / IN DEVELOPMENT",icon:"list-alt",description:"A task management application under development.",url:"https://github.com/prajwalol/flask-todo"}
-];
-const groups=[["Web development",["HTML","CSS","JavaScript","React"]],["Programming",["Python","C fundamentals"]],["Problem solving",["Data structures","Algorithms","OOP"]],["Tools",["Git","GitHub","Flask"]]];
-const contact=[["envelope","Email","mailto:shresthaprajwal076@gmail.com"],["github","GitHub","https://github.com/prajwalol"],["linkedin","LinkedIn","https://www.linkedin.com/in/prajwal-shrestha-910469307/"],["instagram","Instagram","https://www.instagram.com/prajwalshrestha___/"]];
-const labels={about:"THE INTRODUCTION",projects:"THE SHOWROOM",skills:"THE WORKSHOP",education:"THE CAMPUS",resume:"THE CAREER OFFICE",contact:"THE LATE-NIGHT CAFÉ"};
-export default function DriveThroughWindow({stop,index,total,onContinue,onNext}){
-  const [project,setProject]=useState(0),[pdf,setPdf]=useState(false);
-  const closeRef=useRef(null);
-  useEffect(()=>{closeRef.current?.focus();},[]);
-  const p=projects[project];
-  return <section className={"pit-window pit-"+stop.section} aria-labelledby="pit-title" style={{"--pit":stop.color}} onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();onContinue();}}}>
-    <div className="pit-header"><span><i/> WINDOW {String(index+1).padStart(2,"0")} / {String(total).padStart(2,"0")} · {labels[stop.section]}</span><button ref={closeRef} className="pit-close" onClick={onContinue} aria-label="Close drive-through window">×</button></div>
-    <div className="pit-body">
-      <div className="pit-overline">PARKED / SERVICE WINDOW OPEN</div>
-      <h2 id="pit-title">{stop.name}</h2>
-      {stop.section==="about"&&<div className="pit-about-layout"><img src={asset("/images/IMG_1905.JPG")} alt="Prajwal Shrestha"/><div><span className="pit-tag">KATHMANDU, NEPAL</span><h3>Hey, I'm Prajwal.</h3><p>Computer Science student at King's College with an interest in software development, AI and practical problem-solving.</p><p>I enjoy learning by building, experimenting and collaborating on real projects.</p></div></div>}
-      {stop.section==="projects"&&<div className="pit-showroom"><div className="pit-tabs" aria-label="Select project">{projects.map((item,i)=><button key={item.title} aria-pressed={project===i} onClick={()=>setProject(i)}>{String(i+1).padStart(2,"0")} {item.title}</button>)}</div><article className="pit-project"><i className={"fa fa-"+p.icon} aria-hidden="true"/><div><span className="pit-tag">{p.tag}</span><h3>{p.title}</h3><p>{p.description}</p>{p.url&&<a href={p.url} target="_blank" rel="noopener noreferrer">View repository ↗</a>}</div></article></div>}
-      {stop.section==="skills"&&<div className="pit-toolbox">{groups.map(([title,items])=><article key={title}><h3>{title}</h3><div>{items.map(item=><span key={item}>{item}</span>)}</div></article>)}</div>}
-      {stop.section==="education"&&<div className="pit-campus"><div className="pit-campus-seal" aria-hidden="true"><i className="fa fa-graduation-cap"/></div><div><span className="pit-tag">ACADEMIC JOURNEY</span><h3>Computer Science</h3><p>King's College, Nepal · Westcliff University</p><div className="pit-timeline"><span>Programming & algorithms</span><span>Databases, cloud & systems</span><span>Applied projects & collaboration</span></div></div></div>}
-      {stop.section==="resume"&&<div className="pit-career"><div className="pit-file"><i className="fa fa-file-pdf-o" aria-hidden="true"/><div><h3>Prajwal Shrestha</h3><p>Résumé · PDF</p></div></div><div className="pit-links"><a href={asset("/Resume.pdf")} download="Prajwal-Shrestha-Resume.pdf">Download résumé ↓</a><button onClick={()=>setPdf(v=>!v)}>{pdf?"Hide preview":"Preview résumé"}</button></div>{pdf&&<object className="pit-pdf" data={asset("/Resume.pdf")} type="application/pdf" aria-label="Résumé PDF"><p>PDF preview unavailable. Use the download button.</p></object>}</div>}
-      {stop.section==="contact"&&<div className="pit-cafe"><p>Have a project, opportunity or idea? Let's talk.</p><div className="pit-contact-links">{contact.map(([icon,name,href])=><a key={name} href={href} target={href.startsWith("mailto:")?undefined:"_blank"} rel="noopener noreferrer"><i className={"fa fa-"+icon} aria-hidden="true"/><span>{name}</span><span aria-hidden="true">↗</span></a>)}</div></div>}
-    </div>
-    <div className="pit-footer"><button className="drive-primary" onClick={onContinue}>Continue driving →</button>{index<total-1&&<button className="drive-outline" onClick={onNext}>Next window ⇥</button>}</div>
-  </section>;
+export default function DriveThroughWindow({stop,index,progress,paused,onPause,onNext}){
+ const end=stop.seconds===0;
+ return <section className={"pit-window pit-"+stop.section} aria-labelledby="pit-title" style={{"--pit":stop.color}}>
+   <div className="pit-header"><span><i/> DISTRICT {String(index+1).padStart(2,"0")} / 06</span><span>{end?"DESTINATION COMPLETE":paused?"TOUR PAUSED":"AUTOPLAY"}</span></div>
+   <div className="pit-body">
+    <div className="pit-overline">{stop.detail}</div><h2 id="pit-title">{stop.name}<span>.</span></h2>
+    {stop.section==="about"&&<div className="pit-about-layout"><img src={asset("/images/IMG_1905.JPG")} alt="Prajwal Shrestha"/><div><span className="pit-tag">{profile.location}</span><h3>{profile.name}</h3><strong>{profile.role}</strong><p>{profile.summary}</p></div></div>}
+    {stop.section==="projects"&&<div className="city-projects">{profile.projects.map(p=><article key={p.title}><i className={"fa fa-"+p.icon} aria-hidden="true"/><div><span className="pit-tag">{p.type}</span><h3>{p.title}</h3><p>{p.description}</p><div className="city-tags">{p.stack.map(t=><span key={t}>{t}</span>)}</div>{p.url&&<a href={p.url} target="_blank" rel="noreferrer">Source ↗</a>}</div></article>)}</div>}
+    {stop.section==="skills"&&<div className="pit-toolbox">{profile.skills.map(([name,tags])=><article key={name}><h3>{name}</h3><div>{tags.map(t=><span key={t}>{t}</span>)}</div></article>)}</div>}
+    {stop.section==="education"&&<div><div className="city-gpa"><strong>3.84<span>/4.00</span></strong><div><span className="pit-tag">GPA</span><h3>{profile.degree}</h3><p>{profile.college} · {profile.graduation}</p></div></div><div className="city-achievements">{profile.achievements.map((a,i)=><div key={a}><span>0{i+1}</span>{a}</div>)}</div></div>}
+    {stop.section==="resume"&&<div className="city-career">{profile.experience.map(e=><article key={e.company}><span className="pit-tag">{e.date||"INTERNSHIP"}</span><h3>{e.role}</h3><strong>{e.company}</strong><p>{e.description}</p></article>)}<a className="city-download" href={asset("/Resume.pdf")} download="Prajwal-Shrestha-Resume.pdf"><i className="fa fa-file-pdf-o" aria-hidden="true"/> Download résumé ↓</a></div>}
+    {stop.section==="contact"&&<div className="pit-cafe"><h3>Let's build something.</h3><p>Open to conversations about development, technology and collaboration.</p><div className="pit-contact-links">{[["envelope","Email","mailto:"+profile.email],["github","GitHub",profile.github],["linkedin","LinkedIn",profile.linkedin]].map(([icon,label,url])=><a key={label} href={url} target={url.startsWith("mailto:")?undefined:"_blank"} rel="noreferrer"><i className={"fa fa-"+icon} aria-hidden="true"/><span>{label}</span><span aria-hidden="true">↗</span></a>)}</div></div>}
+   </div>
+   <div className="pit-footer">{!end&&<button className="drive-outline" onClick={onPause}>{paused?"Resume tour":"Pause to read"}</button>}<button className="drive-primary" onClick={onNext}>{end?"Replay ride":"Next district →"}</button></div>
+   {!end&&<div className="city-dwell" aria-hidden="true"><b style={{width:Math.min(100,progress*100)+"%"}}/></div>}
+ </section>;
 }

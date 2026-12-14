@@ -12,11 +12,11 @@ const Contact = () => {
       <ul className="contact-list">
         <li>
           <a
-            href="mailto:shresthaprajwal076@gmail.com"
+            href="mailto:shresthaprajwal069@gmail.com"
             target="_blank"
             rel="noopener noreferrer"
           >
-            <i aria-hidden="true" className="fa fa-envelope"></i>shresthaprajwal076@gmail.com
+            <i aria-hidden="true" className="fa fa-envelope"></i>shresthaprajwal069@gmail.com
           </a>
         </li>
         <li>
@@ -30,7 +30,7 @@ const Contact = () => {
         </li>
         <li>
           <a
-            href="https://www.linkedin.com/in/prajwal-shrestha-910469307/"
+            href="https://www.linkedin.com/in/prajwalshresthaa"
             target="_blank"
             rel="noopener noreferrer"
           >

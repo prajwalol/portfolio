@@ -1,12 +1,12 @@
 // Dependency-free, perspective-projected night drive. All scenery is procedural.
 export const LENGTH = 4200;
 export const STOPS = [
-  { at: 460, side: -1, name: "About Avenue", sign: "ABOUT ME", section: "about", color: "#73e6ff", detail: "Meet Prajwal Shrestha, a Computer Science student in Nepal who enjoys building practical digital experiences." },
-  { at: 1110, side: 1, name: "Project District", sign: "PROJECTS", section: "projects", color: "#f8a8ff", detail: "Explore my software projects, from early Python experiments to more recent development and data projects." },
-  { at: 1760, side: -1, name: "Tech Garage", sign: "SKILLS", section: "skills", color: "#8af7b9", detail: "Programming, web development, algorithms and the tools I use to keep learning." },
-  { at: 2410, side: 1, name: "University Campus", sign: "EDUCATION", section: "education", color: "#ffd38a", detail: "Computer Science at King's College, Nepal, through Westcliff University." },
-  { at: 3060, side: -1, name: "Career Center", sign: "RÉSUMÉ", section: "resume", color: "#9fbbff", detail: "Download my existing résumé for more information about my background." },
-  { at: 3710, side: 1, name: "Contact Café", sign: "CONTACT", section: "contact", color: "#ff9aaf", detail: "Connect with me through GitHub, LinkedIn or email." }
+  { at:460, side:-1, name:"Neon Origin", sign:"ABOUT", section:"about", color:"#77e8ff", detail:"Frontend developer and Computer Science student.", seconds:16 },
+  { at:1110, side:1, name:"Data District", sign:"PROJECTS", section:"projects", color:"#ff8ee8", detail:"Software and applied engineering projects.", seconds:30 },
+  { at:1760, side:-1, name:"Chrome Garage", sign:"SKILLS", section:"skills", color:"#9bffbe", detail:"My development toolkit.", seconds:20 },
+  { at:2410, side:1, name:"Academy Arc", sign:"EDUCATION", section:"education", color:"#ffce86", detail:"Education, fellowship and achievements.", seconds:24 },
+  { at:3060, side:-1, name:"Career Terminal", sign:"EXPERIENCE", section:"resume", color:"#9caaff", detail:"Professional experience and résumé.", seconds:32 },
+  { at:3710, side:1, name:"Signal Lounge", sign:"CONTACT", section:"contact", color:"#ff91b1", detail:"Let's connect.", seconds:0 }
 ];
 const W = 1200, H = 700, HORIZON = 270;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
