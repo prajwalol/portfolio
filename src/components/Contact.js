@@ -3,7 +3,7 @@ import "./Contact.css";
 
 const Contact = () => {
   return (
-    <div className="contact-container">
+    <section id="contact" className="contact-container">
       <h2>Contact Me</h2>
       <p>
         If you'd like to get in touch, feel free to reach out through any of the
@@ -12,11 +12,11 @@ const Contact = () => {
       <ul className="contact-list">
         <li>
           <a
-            href="mailto:shresthaprajwal076@gmail.com"
+            href="mailto:shresthaprajwal069@gmail.com"
             target="_blank"
             rel="noopener noreferrer"
           >
-            <i className="fas fa-envelope"></i>shresthaprajwal076@gmail.com
+            <i aria-hidden="true" className="fa fa-envelope"></i>shresthaprajwal069@gmail.com
           </a>
         </li>
         <li>
@@ -25,16 +25,16 @@ const Contact = () => {
             target="_blank"
             rel="noopener noreferrer"
           >
-            <i className="fab fa-github"></i> GitHub
+            <i aria-hidden="true" className="fa fa-github"></i> GitHub
           </a>
         </li>
         <li>
           <a
-            href="https://www.linkedin.com/in/prajwal-shrestha-910469307/"
+            href="https://www.linkedin.com/in/prajwalshresthaa"
             target="_blank"
             rel="noopener noreferrer"
           >
-            <i className="fab fa-linkedin"></i> LinkedIn
+            <i aria-hidden="true" className="fa fa-linkedin"></i> LinkedIn
           </a>
         </li>
         <li>
@@ -43,7 +43,7 @@ const Contact = () => {
             target="_blank"
             rel="noopener noreferrer"
           >
-            <i className="fab fa-instagram"></i> Instagram
+            <i aria-hidden="true" className="fa fa-instagram"></i> Instagram
           </a>
         </li>
         <li>
@@ -52,11 +52,11 @@ const Contact = () => {
             target="_blank"
             rel="noopener noreferrer"
           >
-            <i className="fab fa-facebook"></i> Facebook
+            <i aria-hidden="true" className="fa fa-facebook"></i> Facebook
           </a>
         </li>
       </ul>
-    </div>
+    </section>
   );
 };
 
