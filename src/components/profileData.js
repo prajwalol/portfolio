@@ -1,4 +1,4 @@
-// Content based on the supplied résumé. Unknown employment dates are intentionally omitted.
+// Shared professional profile and portfolio content.
 export const profile={
  name:"Prajwal Shrestha",location:"Kathmandu, Nepal",role:"Frontend developer & Computer Science student",
  summary:"I build responsive web interfaces and explore practical applications of data and AI. My experience spans frontend development, data annotation and inventory system operations.",
