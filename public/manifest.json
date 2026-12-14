@@ -4,14 +4,13 @@
   "icons": [
     {
       "src": "favicon.ico",
-      "sizes": "16x16 32x32 48x48 64x64",
+      "sizes": "16x16 32x32 64x64",
       "type": "image/x-icon"
     },
     {
-      "src": "favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
+      "src": "favicon-pj.png",
+      "sizes": "64x64",
+      "type": "image/png"
     }
   ],
   "start_url": ".",
