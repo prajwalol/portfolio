@@ -23,3 +23,10 @@ test('autoplay visits each district and stops at the finale',()=>{
  expect(s.phase).toBe('end');expect(visited.size).toBe(6);
  expect(tickRide({...s,phase:'travel',paused:true},1).distance).toBe(s.distance);
 });
+
+test('short cinematic legs arrive smoothly with visible drift and no overshoot',()=>{
+ let s={distance:0,speed:0,lane:0,steer:0,index:0,phase:'travel',elapsed:0,paused:false};
+ let maxYaw=0,previous=0,frames=0;
+ while(s.phase==='travel'&&frames++<200){s=tickRide(s,.025);expect(s.distance).toBeGreaterThanOrEqual(previous);previous=s.distance;maxYaw=Math.max(maxYaw,Math.abs(s.yaw));}
+ expect(frames).toBeLessThan(110);expect(s.phase).toBe('stop');expect(maxYaw).toBeGreaterThan(.4);expect(s.speed).toBe(0);expect(s.yaw).toBe(0);expect(s.distance).toBe(STOPS[0].at-105);
+});

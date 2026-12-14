@@ -1,11 +1,11 @@
 import React from "react";
 import { profile } from "./profileData";
 const asset=path=>process.env.PUBLIC_URL+path;
-export default function DriveThroughWindow({stop,index,progress,paused,onPause,onNext}){
+export default function DriveThroughWindow({stop,index,progress,paused,onPause,onHold,onNext}){
  const end=stop.seconds===0;
  return <section className={"pit-window pit-"+stop.section} aria-labelledby="pit-title" style={{"--pit":stop.color}}>
-   <div className="pit-header"><span><i/> DISTRICT {String(index+1).padStart(2,"0")} / 06</span><span>{end?"DESTINATION COMPLETE":paused?"TOUR PAUSED":"AUTOPLAY"}</span></div>
-   <div className="pit-body">
+   <div className="pit-header"><span><i/> DISTRICT {String(index+1).padStart(2,"0")} / 06</span><span>{end?"DESTINATION COMPLETE":paused?"TOUR PAUSED":Math.max(1,Math.ceil(stop.seconds*(1-progress)))+"s · AUTOPLAY"}</span></div>
+   <div className="pit-body" onFocusCapture={onHold} onWheel={onHold} onTouchStart={onHold}>
     <div className="pit-overline">{stop.detail}</div><h2 id="pit-title">{stop.name}<span>.</span></h2>
     {stop.section==="about"&&<div className="pit-about-layout"><img src={asset("/images/IMG_1905.JPG")} alt="Prajwal Shrestha"/><div><span className="pit-tag">{profile.location}</span><h3>{profile.name}</h3><strong>{profile.role}</strong><p>{profile.summary}</p></div></div>}
     {stop.section==="projects"&&<div className="city-projects">{profile.projects.map(p=><article key={p.title}><i className={"fa fa-"+p.icon} aria-hidden="true"/><div><span className="pit-tag">{p.type}</span><h3>{p.title}</h3><p>{p.description}</p><div className="city-tags">{p.stack.map(t=><span key={t}>{t}</span>)}</div>{p.url&&<a href={p.url} target="_blank" rel="noreferrer">Source ↗</a>}</div></article>)}</div>}

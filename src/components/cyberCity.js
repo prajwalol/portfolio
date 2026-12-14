@@ -1,19 +1,25 @@
 // Native WebGL 3D city renderer. No network assets or new npm dependencies.
 const VS=`
 attribute vec3 aPos; attribute vec3 aNormal; attribute vec4 aColor;
-uniform vec3 uCamera; uniform vec3 uOffset; uniform float uAspect;
+uniform vec3 uCamera; uniform vec3 uOffset; uniform float uAspect; uniform float uYaw; uniform float uRoll; uniform float uLook;
 varying vec3 vPos; varying vec3 vNormal; varying vec4 vColor; varying float vDepth;
 void main(){
- vec3 p=aPos+uOffset; vec3 d=p-uCamera;
+ float cy=cos(uYaw),sy=sin(uYaw);
+ vec3 p=vec3(aPos.x*cy+aPos.z*sy,aPos.y,-aPos.x*sy+aPos.z*cy)+uOffset;
+ vec3 d=p-uCamera;
+ float ca=cos(uLook),sa=sin(uLook);
+ d=vec3(d.x*ca+d.z*sa,d.y,-d.x*sa+d.z*ca);
  float depth=-d.z*.994-d.y*.109;
  float y=d.y*.994-d.z*.109;
- gl_Position=vec4(d.x*1.55/uAspect,y*1.55,depth*1.001-0.22,depth);
- vDepth=depth;vPos=p;vNormal=aNormal;vColor=aColor;
+ vec2 q=vec2(d.x,y);float cr=cos(uRoll),sr=sin(uRoll);
+ q=vec2(q.x*cr-q.y*sr,q.x*sr+q.y*cr);
+ gl_Position=vec4(q.x*1.55/uAspect,q.y*1.55,depth*1.001-0.22,depth);
+ vDepth=depth;vPos=p;vNormal=vec3(aNormal.x*cy+aNormal.z*sy,aNormal.y,-aNormal.x*sy+aNormal.z*cy);vColor=aColor;
 }`;
 const FS=`
 precision mediump float;
 varying vec3 vPos;varying vec3 vNormal;varying vec4 vColor;varying float vDepth;
-uniform float uTime;uniform float uTravel;uniform vec3 uTint;
+uniform float uTime;uniform float uTravel;uniform vec3 uTint;uniform vec2 uDrift;
 void main(){
  vec3 n=normalize(vNormal);float sun=max(0.,dot(n,normalize(vec3(-.6,.8,.4))));
  vec3 c=vColor.rgb*(.38+.62*sun)+uTint*.09;
@@ -26,7 +32,12 @@ void main(){
   c=vec3(.027,.038,.071)+edge*(vec3(.03,.12,.23)+uTint*.22)*(.25+.75*strip)*shimmer;
   c+=vec3(.23,.035,.12)*exp(-abs(vPos.x+4.4)*.75)*(.2+.8*pow(max(0.,w),4.));
   c+=vec3(.014)*sin(vPos.x*38.+vPos.z*12.);
-  c+=vec3(.24,.025,.045)*exp(-abs(vPos.x)*.7)*exp(-abs(vPos.z+uTravel-1.)*.5);
+  float trail=vPos.z+uTravel;
+  float rear=uDrift.x+sin(trail*.13)*uDrift.y*2.8;
+  float skid=exp(-abs(abs(vPos.x-rear)-.83)*19.)*smoothstep(1.,3.,trail)*(1.-smoothstep(7.,16.,trail))*abs(uDrift.y);
+  c*=1.-skid*.72;
+  c+=vec3(.24,.025,.045)*exp(-abs(vPos.x-uDrift.x)*.7)*exp(-abs(trail-1.)*.5);
+  c+=vec3(.09,.18,.23)*exp(-abs(vPos.x-uDrift.x)*.6)*exp(-abs(trail+7.)*.24);
  }
  float fog=1.-exp(-max(vDepth,0.)*.0125);
  vec3 atmosphere=mix(vec3(.025,.045,.085),vec3(.09,.045,.13),.5);
@@ -85,7 +96,7 @@ function cityGeometry(stops){
  B(side<0?-9.15:9,.18,-490,.15,.11,525,neon([.18,.47,.70]));
  }
  for(let z=20;z>-480;z-=7)B(-.055,.025,z,.11,.015,2.9,col(.65,.67,.77,.7));
- for(let i=0;i<67;i++){
+ for(let i=0;i<43;i++){
  const z=20-i*7.7;
  for(const side of [-1,1]){
  const x=side*9.4;
@@ -96,7 +107,7 @@ function cityGeometry(stops){
  }
  }
  const accents=[[.16,.78,1],[1,.13,.58],[.50,.25,1],[.20,.92,.68],[1,.48,.19]];
- for(let i=0;i<51;i++){
+ for(let i=0;i<34;i++){
   const z=12-i*10;
   for(const side of [-1,1]){
    const n=i*7+(side===1?3:0);
@@ -165,7 +176,7 @@ export function createCyberCity(canvas,stops){
  const buffer=data=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return {b,count:data.length/10};};
  const city=buffer(cityGeometry(stops)),car=buffer(carGeometry());
  const skyBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,skyBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
- const loc={pos:gl.getAttribLocation(p,"aPos"),normal:gl.getAttribLocation(p,"aNormal"),color:gl.getAttribLocation(p,"aColor"),camera:gl.getUniformLocation(p,"uCamera"),offset:gl.getUniformLocation(p,"uOffset"),aspect:gl.getUniformLocation(p,"uAspect"),time:gl.getUniformLocation(p,"uTime"),travel:gl.getUniformLocation(p,"uTravel"),tint:gl.getUniformLocation(p,"uTint")};
+ const loc={pos:gl.getAttribLocation(p,"aPos"),normal:gl.getAttribLocation(p,"aNormal"),color:gl.getAttribLocation(p,"aColor"),camera:gl.getUniformLocation(p,"uCamera"),offset:gl.getUniformLocation(p,"uOffset"),aspect:gl.getUniformLocation(p,"uAspect"),time:gl.getUniformLocation(p,"uTime"),travel:gl.getUniformLocation(p,"uTravel"),tint:gl.getUniformLocation(p,"uTint"),yaw:gl.getUniformLocation(p,"uYaw"),roll:gl.getUniformLocation(p,"uRoll"),look:gl.getUniformLocation(p,"uLook"),drift:gl.getUniformLocation(p,"uDrift")};
  const sl={pos:gl.getAttribLocation(sky,"aPos"),time:gl.getUniformLocation(sky,"uTime"),tint:gl.getUniformLocation(sky,"uTint")};
  const pl={pos:gl.getAttribLocation(post,"aPos"),scene:gl.getUniformLocation(post,"uScene"),pixel:gl.getUniformLocation(post,"uPixel"),time:gl.getUniformLocation(post,"uTime")};
  const framebuffer=gl.createFramebuffer(),texture=gl.createTexture(),depthBuffer=gl.createRenderbuffer();
@@ -180,7 +191,8 @@ export function createCyberCity(canvas,stops){
   gl.bindFramebuffer(gl.FRAMEBUFFER,framebuffer);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depthBuffer);
   complete=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  }
- const drawMesh=(obj,x,z)=>{gl.bindBuffer(gl.ARRAY_BUFFER,obj.b);gl.enableVertexAttribArray(loc.pos);gl.enableVertexAttribArray(loc.normal);gl.enableVertexAttribArray(loc.color);gl.vertexAttribPointer(loc.pos,3,gl.FLOAT,false,40,0);gl.vertexAttribPointer(loc.normal,3,gl.FLOAT,false,40,12);gl.vertexAttribPointer(loc.color,4,gl.FLOAT,false,40,24);gl.uniform3f(loc.offset,x,0,z);gl.drawArrays(gl.TRIANGLES,0,obj.count);};
+ let cameraX=0,cameraRoll=0,cameraLook=0,lastTime=null;
+ const drawMesh=(obj,x,z,yaw=0)=>{gl.bindBuffer(gl.ARRAY_BUFFER,obj.b);gl.enableVertexAttribArray(loc.pos);gl.enableVertexAttribArray(loc.normal);gl.enableVertexAttribArray(loc.color);gl.vertexAttribPointer(loc.pos,3,gl.FLOAT,false,40,0);gl.vertexAttribPointer(loc.normal,3,gl.FLOAT,false,40,12);gl.vertexAttribPointer(loc.color,4,gl.FLOAT,false,40,24);gl.uniform3f(loc.offset,x,0,z);gl.uniform1f(loc.yaw,yaw);gl.drawArrays(gl.TRIANGLES,0,obj.count);};
  return {
   draw(state,t){
    const w=canvas.width,h=canvas.height;if(!w||!h||gl.isContextLost())return;
@@ -188,8 +200,13 @@ export function createCyberCity(canvas,stops){
    resizeTarget(w,h);gl.bindFramebuffer(gl.FRAMEBUFFER,complete?framebuffer:null);
    gl.viewport(0,0,w,h);gl.clearColor(.025,.03,.07,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
    gl.useProgram(sky);gl.bindBuffer(gl.ARRAY_BUFFER,skyBuffer);gl.enableVertexAttribArray(sl.pos);gl.vertexAttribPointer(sl.pos,2,gl.FLOAT,false,0,0);gl.uniform1f(sl.time,t);gl.uniform3fv(sl.tint,color);gl.drawArrays(gl.TRIANGLES,0,3);
-   gl.enable(gl.DEPTH_TEST);gl.useProgram(p);gl.uniform3f(loc.camera,state.lane*3.8,4.5,-s+11.5);gl.uniform1f(loc.aspect,w/h);gl.uniform1f(loc.time,t);gl.uniform1f(loc.travel,s);gl.uniform3fv(loc.tint,color);
-   drawMesh(city,0,0);drawMesh(car,clamp(state.lane*6,-5.2,5.2),-s);
+   gl.enable(gl.DEPTH_TEST);gl.useProgram(p);
+   const drift=state.drift||0,carX=clamp(state.lane*8.3,-6.7,6.7),dt=Math.min(.15,Math.max(0,t-(lastTime??t)));lastTime=t;
+   const k=1-Math.exp(-dt*5.5);
+   cameraX+=(carX*.64-cameraX)*k;cameraRoll+=(-drift*.045-cameraRoll)*k;cameraLook+=(drift*.055-cameraLook)*k;
+   gl.uniform3f(loc.camera,cameraX,4.2,-s+10.8);gl.uniform1f(loc.aspect,w/h);gl.uniform1f(loc.time,t);gl.uniform1f(loc.travel,s);gl.uniform3fv(loc.tint,color);
+   gl.uniform1f(loc.roll,cameraRoll);gl.uniform1f(loc.look,cameraLook);gl.uniform2f(loc.drift,carX,drift);
+   drawMesh(city,0,0);drawMesh(car,carX,-s,state.yaw||0);
    if(complete){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);gl.useProgram(post);gl.bindBuffer(gl.ARRAY_BUFFER,skyBuffer);gl.enableVertexAttribArray(pl.pos);gl.vertexAttribPointer(pl.pos,2,gl.FLOAT,false,0,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);gl.uniform1i(pl.scene,0);gl.uniform2f(pl.pixel,1/w,1/h);gl.uniform1f(pl.time,t);gl.drawArrays(gl.TRIANGLES,0,3);}
   },
   dispose(){gl.deleteBuffer(city.b);gl.deleteBuffer(car.b);gl.deleteBuffer(skyBuffer);gl.deleteProgram(p);gl.deleteProgram(sky);gl.deleteProgram(post);gl.deleteFramebuffer(framebuffer);gl.deleteTexture(texture);gl.deleteRenderbuffer(depthBuffer);}
